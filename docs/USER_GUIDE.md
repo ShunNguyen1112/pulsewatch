@@ -95,7 +95,7 @@ Downtime classification controls adjusted SLA calculations:
 
 **Alert Channels** has three tabs:
 
-1. **Channels** — email via Resend or SMTP, Telegram, Slack, Teams, Discord, webhook, in-app. Email channels accept multiple recipient addresses and an optional From address; the Resend API key is server-side. Test each one.
+1. **Channels** — email via Resend or SMTP, Telegram, Slack, Teams, Discord, webhook, in-app. Email channels accept multiple recipient addresses and an optional From address. Before using Resend, add the workspace Resend API key in **Settings → Email delivery**. The key is stored encrypted per workspace. Test each channel.
 2. **Rules** — choose all monitors, a group or a single monitor; events; channels; optional delay, repeat interval, escalation levels and quiet-hours schedule.
 3. **Delivery log** — sent, failed, suppressed and pending attempts with provider errors.
 

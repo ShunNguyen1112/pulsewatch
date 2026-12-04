@@ -140,7 +140,7 @@ Downtime classification changes and resolves are audited with before/after state
 | GET | `/api/notifications` | read |
 | GET, POST | `/api/notifications/inapp` | read |
 
-Channel configs are encrypted. GET responses mask `botToken`, `secret` and `password`; sending a masked value back preserves the stored secret. Email config supports `provider: "resend" | "smtp"`, optional `from`, and `recipients`; the Resend API key is read from `RESEND_API_KEY` on the server and is never stored in the channel.
+Channel configs are encrypted. GET responses mask `botToken`, `secret` and `password`; sending a masked value back preserves the stored secret. Email config supports `provider: "resend" | "smtp"`, optional `from`, and `recipients`. The Resend API key is a workspace secret configured at `/api/settings/email` (Settings -> Email delivery), never stored in the channel or returned by the API.
 
 ### Maintenance
 
@@ -181,6 +181,8 @@ Dates are ISO-8601 with offset. `rrule` supports `FREQ=DAILY` and `FREQ=WEEKLY`.
 | GET, POST, DELETE | `/api/api-keys` | api_keys:manage |
 | GET | `/api/settings/workspace` | workspace:read |
 | PATCH | `/api/settings/workspace` | workspace:update |
+| GET | `/api/settings/email` | workspace:update; returns `configured`, `keyLast4`, `fromEmail`; never the key |
+| PATCH | `/api/settings/email` | workspace:update; set `resendApiKey`, `resendFromEmail`, or `clearApiKey: true` |
 | PATCH, POST | `/api/settings/profile` | Session (profile/password) |
 | GET | `/api/activity` | audit:read |
 

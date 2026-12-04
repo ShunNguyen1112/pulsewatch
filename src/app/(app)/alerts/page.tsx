@@ -477,12 +477,12 @@ function ChannelDialog({
                         <SelectItem value="smtp">SMTP server</SelectItem>
                       </SelectContent>
                     </Select>
-                    <p className="text-[10px] text-muted-foreground">Resend uses the server-side RESEND_API_KEY.</p>
+                    <p className="text-[10px] text-muted-foreground">Configure the workspace key in Settings → Email delivery.</p>
                   </div>
                   <div className="space-y-1.5">
                     <Label>From address</Label>
                     <Input value={config.from} onChange={(e) => setConfig((c) => ({ ...c, from: e.target.value }))} placeholder="PulseWatch Alerts <alerts@boo.vn>" />
-                    <p className="text-[10px] text-muted-foreground">Optional. Defaults to RESEND_FROM_EMAIL / SMTP_FROM.</p>
+                    <p className="text-[10px] text-muted-foreground">Optional. Defaults to the workspace From address / SMTP_FROM.</p>
                   </div>
                 </div>
                 <div className="space-y-1.5">

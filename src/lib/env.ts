@@ -16,8 +16,6 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().default("PulseWatch <alerts@localhost>"),
-  RESEND_API_KEY: z.string().optional(),
-  RESEND_FROM_EMAIL: z.string().default("PulseWatch Alerts <alerts@resend.dev>"),
   RETENTION_DAYS: z.coerce.number().int().min(7).max(3650).default(90),
   WORKER_LOCATION: z.string().default("public-1"),
   WORKER_ALLOW_PRIVATE_TARGETS: z
@@ -47,8 +45,6 @@ export function getEnv(): Env {
     SMTP_USER: process.env.SMTP_USER || undefined,
     SMTP_PASSWORD: process.env.SMTP_PASSWORD || undefined,
     SMTP_FROM: process.env.SMTP_FROM,
-    RESEND_API_KEY: process.env.RESEND_API_KEY || undefined,
-    RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
     RETENTION_DAYS: process.env.RETENTION_DAYS,
     WORKER_LOCATION: process.env.WORKER_LOCATION,
     WORKER_ALLOW_PRIVATE_TARGETS: process.env.WORKER_ALLOW_PRIVATE_TARGETS || "false",
@@ -65,10 +61,4 @@ export function smtpConfigured(): boolean {
   return Boolean(process.env.SMTP_HOST);
 }
 
-export function resendConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY);
-}
 
-export function emailConfigured(): boolean {
-  return smtpConfigured() || resendConfigured();
-}

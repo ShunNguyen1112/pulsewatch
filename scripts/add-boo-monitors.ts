@@ -13,6 +13,7 @@ import {
   workspaces,
 } from "@/db/schema";
 import { encryptJson } from "@/lib/crypto";
+import { getWorkspaceEmailConfig } from "@/lib/workspace-email";
 
 const SERVICES: Array<{ name: string; target: string; verifyTls?: boolean }> = [
   { name: "aihub.boo.vn", target: "https://aihub.boo.vn" },
@@ -32,10 +33,6 @@ const INTERVAL_SECONDS = 300;
 
 async function main() {
   const recipient = process.env.ALERT_EMAIL_TO?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
-  if (!recipient) throw new Error("ALERT_EMAIL_TO is required");
-  if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is required");
-  if (!from) throw new Error("RESEND_FROM_EMAIL is required");
 
   const db = getDb();
   let [workspace] = await db
@@ -47,6 +44,7 @@ async function main() {
     [workspace] = await db.select().from(workspaces).limit(1);
   }
   if (!workspace) throw new Error("No workspace exists; run npm run db:seed first");
+  const workspaceEmail = await getWorkspaceEmailConfig(workspace.id);
 
   const [owner] = await db
     .select({ id: users.id })
@@ -130,37 +128,42 @@ async function main() {
     .where(and(eq(alertChannels.workspaceId, workspace.id), eq(alertChannels.type, "inapp")))
     .limit(1);
 
-  let [emailChannel] = await db
+  let emailChannel: typeof alertChannels.$inferSelect | undefined;
+  [emailChannel] = await db
     .select()
     .from(alertChannels)
     .where(and(eq(alertChannels.workspaceId, workspace.id), eq(alertChannels.name, "Resend - BOO alerts")))
     .limit(1);
-  const emailConfig = {
-    provider: "resend",
-    from,
-    recipients: [recipient],
-    subjectPrefix: "[PulseWatch]",
-  };
-  if (!emailChannel) {
-    [emailChannel] = await db
-      .insert(alertChannels)
-      .values({
-        workspaceId: workspace.id,
-        name: "Resend - BOO alerts",
-        type: "email",
-        config: encryptJson(emailConfig),
-        isActive: true,
-        createdBy: owner?.id ?? null,
-      })
-      .returning();
+  if (recipient && workspaceEmail.resendApiKey) {
+    const emailConfig = {
+      provider: "resend",
+      recipients: [recipient],
+      subjectPrefix: "[PulseWatch]",
+    };
+    if (!emailChannel) {
+      [emailChannel] = await db
+        .insert(alertChannels)
+        .values({
+          workspaceId: workspace.id,
+          name: "Resend - BOO alerts",
+          type: "email",
+          config: encryptJson(emailConfig),
+          isActive: true,
+          createdBy: owner?.id ?? null,
+        })
+        .returning();
+    } else {
+      await db
+        .update(alertChannels)
+        .set({ config: encryptJson(emailConfig), isActive: true, updatedAt: new Date() })
+        .where(eq(alertChannels.id, emailChannel.id));
+    }
   } else {
-    await db
-      .update(alertChannels)
-      .set({ config: encryptJson(emailConfig), isActive: true, updatedAt: new Date() })
-      .where(eq(alertChannels.id, emailChannel.id));
+    emailChannel = undefined;
+    console.log("• Resend channel skipped: configure the workspace key in Settings → Email delivery and set ALERT_EMAIL_TO to bootstrap it.");
   }
 
-  const channelIds = [emailChannel.id, inapp?.id].filter(Boolean) as string[];
+  const channelIds = [emailChannel?.id, inapp?.id].filter(Boolean) as string[];
   let [rule] = await db
     .select()
     .from(alertRules)
@@ -220,7 +223,7 @@ async function main() {
 
   console.log(`✓ ${created.length} BOO services configured at ${INTERVAL_SECONDS}s interval:`);
   for (const name of created) console.log(`  - ${name}`);
-  console.log(`✓ Email channel: ${emailChannel.name} → ${recipient} via Resend`);
+  if (emailChannel && recipient) console.log(`✓ Email channel: ${emailChannel.name} → ${recipient} via workspace Resend key`);
   console.log(`✓ Alert rule: ${rule.name} (24/7, one notification per incident; repeats disabled)`);
   await closeDb();
 }

@@ -130,9 +130,9 @@ RETENTION_DAYS=90
 WORKER_CONCURRENCY=20
 WORKER_LOCATION=public-1
 WORKER_ALLOW_PRIVATE_TARGETS=false
-RESEND_API_KEY=re_…
-RESEND_FROM_EMAIL=PulseWatch Alerts <alerts@example.com>
 ALERT_EMAIL_TO=ops@example.com
+# Resend credentials are configured per workspace in
+# Settings -> Email delivery after first login. Do not put them in .env.
 # SMTP fallback (optional):
 # SMTP_HOST=smtp.example.com
 # SMTP_PORT=587

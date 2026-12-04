@@ -74,8 +74,8 @@ Private monitoring is opt-in only when the worker environment has `WORKER_ALLOW_
 - AES-256-GCM with a random 12-byte IV and authentication tag.
 - `APP_ENCRYPTION_KEY` must be 32 bytes (64 hex chars).
 - Stored values use `enc:v1:<iv>:<tag>:<ciphertext>`.
-- Encrypted fields: alert channel configuration (including Resend/SMTP recipient and From settings), monitor custom headers, monitor auth (basic/bearer), and all derived secrets.
-- The Resend API key and SMTP password are server-side environment secrets, never stored in channel configs or returned by the API.
+- Encrypted fields: alert channel configuration (including Resend/SMTP recipient and From settings), the per-workspace Resend API key, monitor custom headers, monitor auth (basic/bearer), and all derived secrets.
+- The Resend API key is stored encrypted in `workspace_email_settings` and scoped to one workspace. It is never returned by the API or stored in channel config. The SMTP password remains a server-side environment secret.
 - Decryption failures are surfaced as engine/config errors, never silently ignored.
 - API keys are stored only as SHA-256 hashes; the raw key is returned once at creation.
 - Heartbeat tokens are capability secrets, shown only to authorized users and stored in the database.

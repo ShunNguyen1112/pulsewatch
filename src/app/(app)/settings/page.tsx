@@ -51,6 +51,13 @@ type WorkspaceSettings = {
   brandColor: string;
   settings: { allowPrivateTargets?: boolean; retentionDays?: number };
 };
+type WorkspaceEmailStatus = {
+  configured: boolean;
+  keyLast4: string | null;
+  fromEmail: string | null;
+  updatedAt: string | null;
+  lastError: string | null;
+};
 type Health = {
   status: string;
   database: string;
@@ -67,6 +74,8 @@ export default function SettingsPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingWorkspace, setSavingWorkspace] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [savingEmail, setSavingEmail] = useState(false);
+  const [emailForm, setEmailForm] = useState({ resendApiKey: "", resendFromEmail: "" });
   const [profile, setProfile] = useState({ name: user.name, timezone: user.timezone, emailAlerts: true, weeklyDigest: false, productUpdates: false });
   const [password, setPassword] = useState({ current: "", next: "", confirm: "" });
   const [workspaceForm, setWorkspaceForm] = useState({ name: workspace.name, timezone: workspace.timezone, logoUrl: "", brandColor: workspace.brandColor, retentionDays: 90, allowPrivateTargets: false });
@@ -93,6 +102,7 @@ export default function SettingsPage() {
   const canManageKeys = can(role, "api_keys:manage");
   const { data: settingsData, mutate: mutateWorkspace } = useApi<{ workspace: WorkspaceSettings }>(canManageWorkspace ? "/api/settings/workspace" : null);
   const { data: memberData, mutate: mutateMembers } = useApi<{ members: Member[] }>("/api/members");
+  const { data: emailData, mutate: mutateEmail } = useApi<{ email: WorkspaceEmailStatus }>(canManageWorkspace ? "/api/settings/email" : null);
   const { data: inviteData, mutate: mutateInvites } = useApi<{ invites: Invite[] }>(canManageMembers ? "/api/invites" : null);
   const { data: keyData, mutate: mutateKeys } = useApi<{ keys: ApiKey[] }>(canManageKeys ? "/api/api-keys" : null);
   const { data: health, mutate: mutateHealth } = usePolling<Health>("/api/health", 30_000);
@@ -100,7 +110,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get("tab");
-    if (requested && ["profile", "workspace", "members", "api-keys", "health"].includes(requested)) setTab(requested);
+    if (requested && ["profile", "workspace", "email", "members", "api-keys", "health"].includes(requested)) setTab(requested);
   }, []);
 
   useEffect(() => {
@@ -193,6 +203,53 @@ export default function SettingsPage() {
       toast.error(errorMessage(err));
     } finally {
       setSavingWorkspace(false);
+    }
+  }
+
+  useEffect(() => {
+    if (emailData?.email) {
+      setEmailForm((current) => ({
+        ...current,
+        resendFromEmail: emailData.email.fromEmail ?? "",
+      }));
+    }
+  }, [emailData]);
+
+  async function saveEmail(event: React.FormEvent) {
+    event.preventDefault();
+    setSavingEmail(true);
+    try {
+      await apiFetch("/api/settings/email", {
+        method: "PATCH",
+        json: {
+          ...(emailForm.resendApiKey.trim() ? { resendApiKey: emailForm.resendApiKey.trim() } : {}),
+          resendFromEmail: emailForm.resendFromEmail.trim(),
+        },
+      });
+      setEmailForm((current) => ({ ...current, resendApiKey: "" }));
+      toast.success("Email delivery settings saved");
+      mutateEmail();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setSavingEmail(false);
+    }
+  }
+
+  async function removeEmailKey() {
+    if (!window.confirm("Remove the Resend API key from this workspace? Email alerts will stop until a new key is saved.")) return;
+    setSavingEmail(true);
+    try {
+      await apiFetch("/api/settings/email", {
+        method: "PATCH",
+        json: { clearApiKey: true, resendFromEmail: emailForm.resendFromEmail.trim() },
+      });
+      toast.success("Resend API key removed");
+      mutateEmail();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setSavingEmail(false);
     }
   }
 
@@ -297,6 +354,7 @@ export default function SettingsPage() {
         <TabsList className="flex-wrap">
           <TabsTrigger value="profile">Profile & security</TabsTrigger>
           {canManageWorkspace && <TabsTrigger value="workspace">Workspace</TabsTrigger>}
+          {canManageWorkspace && <TabsTrigger value="email">Email delivery</TabsTrigger>}
           {canManageMembers && <TabsTrigger value="members">Members</TabsTrigger>}
           {canManageKeys && <TabsTrigger value="api-keys">API keys</TabsTrigger>}
           <TabsTrigger value="health">System health</TabsTrigger>
@@ -372,6 +430,65 @@ export default function SettingsPage() {
             <Card className="mt-4">
               <CardHeader><CardTitle>API documentation</CardTitle><CardDescription>Integrate monitors and incidents into your own tooling with scoped API keys.</CardDescription></CardHeader>
               <CardContent><Button variant="outline" size="sm" asChild><a href="/api/docs" target="_blank"><ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Open API docs</a></Button></CardContent>
+            </Card>
+          </TabsContent>
+        )}
+
+        {canManageWorkspace && (
+          <TabsContent value="email">
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle>Email delivery</CardTitle>
+                    <CardDescription>Resend credentials for this workspace. They are encrypted at rest and never returned by the API.</CardDescription>
+                  </div>
+                  <Badge variant={emailData?.email.configured ? "outline" : "muted"} className={emailData?.email.configured ? "border-emerald-200 text-emerald-700 dark:border-emerald-900 dark:text-emerald-400" : ""}>
+                    {emailData?.email.configured ? "Configured" : "Not configured"}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={saveEmail} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="resend-key">Resend API key</Label>
+                    <Input
+                      id="resend-key"
+                      type="password"
+                      autoComplete="new-password"
+                      value={emailForm.resendApiKey}
+                      onChange={(event) => setEmailForm((current) => ({ ...current, resendApiKey: event.target.value }))}
+                      placeholder={emailData?.email.configured ? "Enter a new key to replace the current one" : "re_..."}
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      Create a key at resend.com/api-keys. The key belongs only to this workspace and is used by its Resend email channels.
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="resend-from">From address</Label>
+                    <Input
+                      id="resend-from"
+                      value={emailForm.resendFromEmail}
+                      onChange={(event) => setEmailForm((current) => ({ ...current, resendFromEmail: event.target.value }))}
+                      placeholder="PulseWatch Alerts <alerts@yourdomain.com>"
+                    />
+                    <p className="text-[11px] text-muted-foreground">The domain must be verified in Resend. A channel-level From address overrides this value.</p>
+                  </div>
+                  {emailData?.email.lastError && (
+                    <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">{emailData.email.lastError}</div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="submit" disabled={savingEmail}>{savingEmail ? <Spinner className="mr-2" /> : null} Save email settings</Button>
+                    {emailData?.email.configured && (
+                      <Button type="button" variant="outline" onClick={removeEmailKey} disabled={savingEmail}>Remove key</Button>
+                    )}
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+            <Card className="mt-4">
+              <CardHeader><CardTitle>Recipients</CardTitle><CardDescription>Email addresses are configured per alert channel, not here.</CardDescription></CardHeader>
+              <CardContent className="text-sm text-muted-foreground">Open <strong>Alert Channels → Email channel → Edit → Recipients</strong> to choose who receives alerts for this workspace.</CardContent>
             </Card>
           </TabsContent>
         )}

@@ -38,11 +38,12 @@ Then reload the health endpoint. Do not use `pg_dump` against PGlite; back up pr
 
 ### Resend
 
-- Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL`, then recreate web and worker.
-- The From domain must be verified in Resend; otherwise Resend returns a 403/422.
+- Open **Settings -> Email delivery** and enter the Resend API key for the **current workspace**. Keys are per-workspace and encrypted at rest.
+- The From address/domain must be verified in Resend; otherwise Resend returns a 403/422.
 - Check the email channel's **Delivery provider** is `Resend API`, and that **Recipients** contains a valid address.
-- Use **Alert Channels → Email → Test**. The response and `notification_logs.error` contain the Resend status/message.
-- Resend API keys are server-side only. Editing the channel does not expose or accept the key.
+- Use **Alert Channels -> Email -> Test**. The response and `notification_logs.error` contain the Resend status/message.
+- If the error says the key is not configured, the current workspace has no key (another workspace's key is never used).
+- The key is never returned by the API or stored in channel config.
 
 ### SMTP
 

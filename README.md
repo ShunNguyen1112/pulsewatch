@@ -11,7 +11,7 @@ PulseWatch performs real checks from an independent background worker, stores ev
 - **Monitoring engine**: HTTP/HTTPS, API, keyword, ping, TCP, DNS, SSL certificate, domain expiration (RDAP) and heartbeat/cron monitors. HTTP checks verify TLS by default, with a per-monitor toggle for sites that serve valid content on an expired certificate; SSL expiry is tracked separately by SSL monitors.
 - **Durable scheduling**: PostgreSQL-backed job queue with `FOR UPDATE SKIP LOCKED`, unique dedupe keys, worker leases, crash recovery and independent worker processes. No Redis dependency.
 - **Incident lifecycle**: failure threshold → confirmation check → incident; recovery threshold → resolution. Severity, acknowledgement, assignment, root cause, downtime classification, internal notes, public updates, full timeline and CSV export.
-- **Alerting**: email via Resend or SMTP, Telegram, Slack, Teams, Discord, signed webhooks and in-app notifications. Alert delay, repeat interval, escalation levels, schedules, per-monitor routing and delivery logs.
+- **Alerting**: email via Resend or SMTP, Telegram, Slack, Teams, Discord, signed webhooks and in-app notifications. Resend credentials are encrypted per workspace. Alert delay, repeat interval, escalation levels, schedules, per-monitor routing and delivery logs.
 - **Maintenance windows**: one-time and DAILY/WEEKLY recurring windows, timezone-aware display, notification suppression and separate maintenance accounting.
 - **SLA/KPI reporting**: actual and adjusted uptime, downtime budget, MTTR, MTTD, MTBF, average/P95 response, SLA compliance, downtime classification exclusions and CSV/XLSX/PDF export.
 - **Status pages**: public or private, password protection, branding, custom domain field, selected services, grouped services, 90-day uptime bars, incident updates and scheduled maintenance. Technical details are never exposed.
@@ -23,7 +23,7 @@ PulseWatch performs real checks from an independent background worker, stores ev
 | | |
 | --- | --- |
 | ![Monitors](screenshots/monitors.png) | ![Monitor detail](screenshots/monitor-detail.png) |
-| ![Reports](screenshots/reports.png) | ![Resend email configuration](screenshots/alert-email-config.png) |
+| ![Reports](screenshots/reports.png) | ![Per-workspace Resend configuration](screenshots/settings-email.png) |
 
 ## Quick start with Docker Compose
 
@@ -85,9 +85,9 @@ npm run dev:all
 
 ### BOO production monitors
 
-`npm run db:add-boo` adds the eight BOO production URLs (`aihub.boo.vn`, `boo.vn`, `booshirt.vn`, `cdp.boo.vn`, `glados.boo.vn`, `n8n.boo.vn`, `noibo.boo.vn`, `pos.boo.vn`) at a **5-minute interval**, creates a Resend email channel from `RESEND_*` + `ALERT_EMAIL_TO`, and routes group alerts to Resend and in-app.
+`npm run db:add-boo` adds the eight BOO production URLs (`aihub.boo.vn`, `boo.vn`, `booshirt.vn`, `cdp.boo.vn`, `glados.boo.vn`, `n8n.boo.vn`, `noibo.boo.vn`, `pos.boo.vn`) at a **5-minute interval** and routes group alerts to Resend and in-app. It creates an email channel only when the workspace has a Resend key and `ALERT_EMAIL_TO` is set.
 
-Recipient email is configured in **Alert Channels → Email → Recipients**; the Resend API key stays server-side in `RESEND_API_KEY`.
+Resend credentials are configured per workspace in **Settings → Email delivery**. The key is encrypted at rest; each workspace has its own key and switching workspaces never reuses another workspace's credential. Recipients remain in **Alert Channels → Email → Recipients**.
 
 ## Automated tests
 

@@ -21,7 +21,8 @@ import { decryptJson, encryptJson } from "@/lib/crypto";
 import { getActiveMaintenanceForMonitor } from "@/lib/maintenance";
 import { enqueueJob } from "@/lib/queue";
 import { safeHttpRequest } from "@/lib/ssrf";
-import { getEnv, resendConfigured, smtpConfigured } from "@/lib/env";
+import { getEnv, smtpConfigured } from "@/lib/env";
+import { getWorkspaceEmailConfig } from "@/lib/workspace-email";
 import { formatDateTime, formatDuration } from "@/lib/utils";
 import { APP_NAME } from "@/lib/constants";
 
@@ -237,9 +238,7 @@ async function sendToChannel(channel: AlertChannel, context: AlertContext): Prom
     const recipients = Array.isArray(config.recipients) ? (config.recipients as string[]) : [];
     if (recipients.length === 0) throw new Error("Email channel has no recipients");
     const prefix = typeof config.subjectPrefix === "string" ? `${config.subjectPrefix} ` : "";
-    const from = typeof config.from === "string" && config.from.trim()
-      ? config.from.trim()
-      : getEnv().RESEND_FROM_EMAIL;
+    const workspaceEmail = await getWorkspaceEmailConfig(context.workspaceId);
     const html = `<div style="font-family:Inter,Arial,sans-serif;max-width:620px;margin:0 auto;color:#111827">
       <h2 style="font-size:18px;margin:0 0 16px">${escapeHtml(context.title)}</h2>
       <pre style="white-space:pre-wrap;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px">${escapeHtml(context.body)}</pre>
@@ -252,16 +251,24 @@ async function sendToChannel(channel: AlertChannel, context: AlertContext): Prom
         ? config.provider
         : smtpConfigured()
           ? "smtp"
-          : resendConfigured()
+          : workspaceEmail.resendApiKey
             ? "resend"
             : "smtp";
 
     if (provider === "resend") {
-      if (!resendConfigured()) throw new Error("Resend is not configured on this deployment (RESEND_API_KEY missing)");
+      if (!workspaceEmail.resendApiKey) {
+        throw new Error("Resend API key is not configured for this workspace. Add it in Settings → Email delivery.");
+      }
+      const from = typeof config.from === "string" && config.from.trim()
+        ? config.from.trim()
+        : workspaceEmail.resendFromEmail;
+      if (!from) {
+        throw new Error("Resend From address is not configured for this workspace. Add it in Settings → Email delivery.");
+      }
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
-          authorization: `Bearer ${getEnv().RESEND_API_KEY}`,
+          authorization: `Bearer ${workspaceEmail.resendApiKey}`,
           "content-type": "application/json",
         },
         body: JSON.stringify({ from, to: recipients, subject, text, html }),
@@ -283,7 +290,7 @@ async function sendToChannel(channel: AlertChannel, context: AlertContext): Prom
     }
 
     if (!smtpConfigured()) {
-      throw new Error("Neither Resend nor SMTP is configured on this deployment");
+      throw new Error("Neither a workspace Resend key nor SMTP is configured");
     }
     const transport = nodemailer.createTransport({
       host: getEnv().SMTP_HOST,

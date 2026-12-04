@@ -91,24 +91,19 @@ Requires `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env`/environment and 
 
 ### 5. Email alerts (Resend recommended, or SMTP)
 
-**Resend:**
+**Resend is configured per workspace, not in `.env`:**
 
-1. Verify your sending domain in Resend.
-2. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in `.env`.
-3. Add recipients in **Alert Channels → Email → Recipients** (or set `ALERT_EMAIL_TO` and run `npm run db:add-boo` for the BOO preset).
-4. Recreate web and worker, then use **Alert Channels → Email → Test**.
+1. Sign in as Owner/Admin of the workspace.
+2. Open **Settings -> Email delivery**.
+3. Enter the Resend API key and the verified From address, then save.
+4. Add recipients in **Alert Channels -> Email -> Recipients**.
+5. Use **Alert Channels -> Email -> Test**.
 
-```dotenv
-RESEND_API_KEY=re_...
-RESEND_FROM_EMAIL=PulseWatch Alerts <alerts@yourdomain.com>
-ALERT_EMAIL_TO=ops@yourdomain.com
-```
+The key is encrypted at rest and is never returned by the API. Each workspace uses its own key; switching workspaces does not reuse another workspace's credential. The sending domain must be verified in Resend.
 
-**SMTP fallback:** set `SMTP_*`. If neither Resend nor SMTP is configured, email delivery is logged as failed and other channels continue to work.
+**SMTP fallback:** set `SMTP_*`. If neither a workspace Resend key nor SMTP is configured, email delivery is logged as failed and other channels continue to work.
 
-```bash
-docker compose up -d --force-recreate web worker
-```
+No Redis or Resend key is required at build time.
 
 ### 6. Verify monitoring
 

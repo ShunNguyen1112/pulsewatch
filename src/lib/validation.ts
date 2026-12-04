@@ -354,6 +354,17 @@ export const workspaceSettingsSchema = z.object({
   retentionDays: z.number().int().min(7).max(3650).default(90),
 });
 
+export const workspaceEmailSettingsSchema = z.object({
+  resendApiKey: z
+    .string()
+    .trim()
+    .max(200)
+    .refine((value) => value === "" || /^re_[A-Za-z0-9_-]{10,}$/.test(value), "Resend API keys start with re_")
+    .optional(),
+  resendFromEmail: z.string().trim().max(320).optional(),
+  clearApiKey: z.boolean().optional(),
+});
+
 export const profileSchema = z.object({
   name: z.string().trim().min(1).max(120),
   timezone: z.string().min(1).max(64),

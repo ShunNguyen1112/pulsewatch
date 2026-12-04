@@ -40,6 +40,7 @@ if (!EMAIL || !PASSWORD) throw new Error("Set SEED_ADMIN_EMAIL and SEED_ADMIN_PA
     ["/reports", "reports"],
     ["/activity", "activity"],
     ["/settings", "settings"],
+    ["/settings?tab=email", "settings-email"],
   ];
   for (const [route, name] of routes) {
     await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });

@@ -188,6 +188,17 @@ export const workspaces = pgTable(
   (t) => [uniqueIndex("workspaces_slug_uq").on(t.slug)],
 );
 
+export const workspaceEmailSettings = pgTable("workspace_email_settings", {
+  workspaceId: uuid("workspace_id")
+    .primaryKey()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  resendApiKey: text("resend_api_key"),
+  resendFromEmail: text("resend_from_email"),
+  resendKeyUpdatedAt: timestamp("resend_key_updated_at", { withTimezone: true, mode: "date" }),
+  resendLastError: text("resend_last_error"),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+});
+
 export const workspaceMembers = pgTable(
   "workspace_members",
   {
