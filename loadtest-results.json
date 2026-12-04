@@ -1,0 +1,42 @@
+{
+  "base": "http://localhost:3000",
+  "monitors": 1000,
+  "requests": 30,
+  "concurrency": 10,
+  "durationSeconds": 4.65,
+  "requestsPerSecond": 6.46,
+  "totalErrors": 0,
+  "endpoints": [
+    {
+      "endpoint": "/api/dashboard",
+      "requests": 10,
+      "errors": 0,
+      "p50": 1720,
+      "p95": 2729,
+      "p99": 2729,
+      "max": 2729,
+      "avgResponseKb": 577.3
+    },
+    {
+      "endpoint": "/api/monitors",
+      "requests": 10,
+      "errors": 0,
+      "p50": 1226,
+      "p95": 1728,
+      "p99": 1728,
+      "max": 1728,
+      "avgResponseKb": 1214.4
+    },
+    {
+      "endpoint": "/api/v1/monitors",
+      "requests": 10,
+      "errors": 0,
+      "p50": 637,
+      "p95": 1301,
+      "p99": 1301,
+      "max": 1301,
+      "avgResponseKb": 344.4
+    }
+  ],
+  "generatedAt": "2026-12-04T05:01:50.970Z"
+}
