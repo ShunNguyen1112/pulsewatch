@@ -15,10 +15,11 @@ export class SsrfError extends Error {
  * engine failure. Keeping a distinct error/code lets the state machine count it.
  */
 export class DnsResolutionError extends Error {
-  code = "ENOTFOUND";
-  constructor(message: string) {
+  code: string;
+  constructor(message: string, code = "ENOTFOUND") {
     super(message);
     this.name = "DnsResolutionError";
+    this.code = code;
   }
 }
 
@@ -117,11 +118,24 @@ export async function resolveAndValidateHost(hostname: string, allowPrivate = fa
     const family = net.isIPv6(hostname) ? 6 : 4;
     return { hostname, addresses: [{ address: hostname, family }] };
   }
-  let results: Array<{ address: string; family: number }>;
-  try {
-    results = await dns.lookup(hostname, { all: true, verbatim: true });
-  } catch {
-    throw new DnsResolutionError("DNS resolution failed for the monitoring target");
+  let results: Array<{ address: string; family: number }> | null = null;
+  let lastError: NodeJS.ErrnoException | null = null;
+  // A single NXDOMAIN is meaningful, but a transient resolver failure is not.
+  // Retry briefly before deciding that the target itself has no DNS record.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      results = await dns.lookup(hostname, { all: true, verbatim: true });
+      break;
+    } catch (error) {
+      lastError = error as NodeJS.ErrnoException;
+      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+  }
+  if (!results) {
+    throw new DnsResolutionError(
+      "DNS resolution failed for the monitoring target",
+      lastError?.code ?? "ENOTFOUND",
+    );
   }
   if (results.length === 0) throw new SsrfError("DNS resolution returned no addresses");
   if (!allowPrivate) {
@@ -165,7 +179,8 @@ function lookupForDispatcher(hostname: string, allowPrivate: boolean) {
         }
       })
       .catch((error: Error) => {
-        const err = Object.assign(new Error(error.message), { code: "ENOTFOUND" }) as NodeJS.ErrnoException;
+        const code = (error as NodeJS.ErrnoException).code ?? "ENOTFOUND";
+        const err = Object.assign(new Error(error.message), { code }) as NodeJS.ErrnoException;
         callback(err);
       });
   };

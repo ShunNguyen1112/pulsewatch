@@ -7,7 +7,7 @@ import type { Monitor } from "@/db/schema";
 import { errorTypeEnum } from "@/db/schema";
 import { decryptJson } from "@/lib/crypto";
 import { getEnv } from "@/lib/env";
-import { safeHttpRequest, SsrfError, resolveAndValidateHost } from "@/lib/ssrf";
+import { DnsResolutionError, safeHttpRequest, SsrfError, resolveAndValidateHost } from "@/lib/ssrf";
 import type { ActiveMaintenance } from "@/lib/maintenance";
 
 const execFileAsync = promisify(execFile);
@@ -89,8 +89,25 @@ function classifyError(error: unknown): { errorType: ErrorType; message: string;
   if (err?.name === "AbortError" || err?.name === "TimeoutError" || /TIMEOUT/.test(String(code))) {
     return { errorType: "timeout", message: "The target did not respond before the timeout", engine: false };
   }
-  if (["ENOTFOUND", "EAI_AGAIN", "EAI_FAIL", "ENODATA"].includes(String(code))) {
+  if (error instanceof DnsResolutionError) {
+    if (["ENOTFOUND", "ENODATA"].includes(String(code))) {
+      return { errorType: "dns", message: "DNS resolution failed for the target", engine: false };
+    }
+    return {
+      errorType: "dns",
+      message: `DNS resolver temporarily unavailable: ${message}`,
+      engine: true,
+    };
+  }
+  if (["ENOTFOUND", "ENODATA"].includes(String(code))) {
     return { errorType: "dns", message: "DNS resolution failed for the target", engine: false };
+  }
+  if (["EAI_AGAIN", "EAI_FAIL", "ESERVFAIL", "ETIMEOUT"].includes(String(code))) {
+    return {
+      errorType: "dns",
+      message: `DNS resolver temporarily unavailable: ${message}`,
+      engine: true,
+    };
   }
   if (
     [

@@ -34,6 +34,20 @@ ALTER DATABASE postgres SET search_path TO public, pg_catalog;
 
 Then reload the health endpoint. Do not use `pg_dump` against PGlite; back up production PostgreSQL only.
 
+## Site is up in UptimeRobot but PulseWatch opened a DNS incident
+
+Check the incident's **Error type**. If it is `dns` and the incident auto-resolved after a short time, the monitor's resolver failed to resolve the hostname at that moment; the HTTP site itself was probably reachable.
+
+Why UptimeRobot may not show it:
+
+- UptimeRobot is checking every 30 minutes (as configured); a 1-2 minute DNS/resolver blip can fall between two checks.
+- The two services resolve from different networks/resolvers. A resolver-specific failure can affect one and not the other.
+- PulseWatch checks more frequently, so it sees shorter outages.
+
+PulseWatch retries DNS resolution three times before classifying a failure. A true NXDOMAIN (`ENOTFOUND`) is a target DNS failure and opens an incident; transient resolver errors (`EAI_AGAIN`, `EAI_FAIL`, `ESERVFAIL`, timeouts) are treated as engine errors and do not open an incident.
+
+To reduce alert noise further, raise the failure threshold (for example 2-3), and keep the check interval aligned with UptimeRobot if you want the same sensitivity. Raising the interval makes short DNS blips less likely to be sampled, but also makes real outages slower to detect.
+
 ## Email alerts fail
 
 ### Resend
