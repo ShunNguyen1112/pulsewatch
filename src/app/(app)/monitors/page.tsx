@@ -15,6 +15,7 @@ import {
   Radar,
   Search,
   ServerCrash,
+  Timer,
   Trash2,
 } from "lucide-react";
 import { apiFetch, errorMessage, usePolling } from "@/lib/client";
@@ -77,6 +78,7 @@ export default function MonitorsPage() {
   const [deleteTarget, setDeleteTarget] = useState<MonitorRow | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false);
+  const [bulkTimeoutOpen, setBulkTimeoutOpen] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -167,9 +169,14 @@ export default function MonitorsPage() {
         actions={
           <>
             {can(role, "monitors:update") && (
-              <Button variant="outline" size="sm" onClick={() => setGroupsOpen(true)}>
-                <FolderPlus className="mr-1.5 h-3.5 w-3.5" /> Groups
-              </Button>
+              <>
+                <Button variant="outline" size="sm" onClick={() => setBulkTimeoutOpen(true)}>
+                  <Timer className="mr-1.5 h-3.5 w-3.5" /> Bulk timeout
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setGroupsOpen(true)}>
+                  <FolderPlus className="mr-1.5 h-3.5 w-3.5" /> Groups
+                </Button>
+              </>
             )}
             {can(role, "monitors:create") && (
               <Button
@@ -364,7 +371,86 @@ export default function MonitorsPage() {
       />
 
       <GroupManager open={groupsOpen} onOpenChange={setGroupsOpen} groups={groups} onChanged={() => mutate()} />
+      <BulkTimeoutDialog
+        open={bulkTimeoutOpen}
+        onOpenChange={setBulkTimeoutOpen}
+        monitorCount={data?.monitors.length ?? 0}
+        onSaved={() => mutate()}
+      />
     </div>
+  );
+}
+
+function BulkTimeoutDialog({
+  open,
+  onOpenChange,
+  monitorCount,
+  onSaved,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  monitorCount: number;
+  onSaved: () => void;
+}) {
+  const [seconds, setSeconds] = useState("30");
+  const [loading, setLoading] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const timeoutMs = Math.round(Number(seconds) * 1000);
+    if (!Number.isFinite(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000) {
+      toast.error("Timeout must be between 1 and 120 seconds");
+      return;
+    }
+    setLoading(true);
+    try {
+      const result = await apiFetch<{ updated: number }>("/api/monitors/bulk-timeout", {
+        method: "POST",
+        json: { timeoutMs },
+      });
+      toast.success(`Timeout updated to ${seconds}s for ${result.updated} monitors`);
+      onOpenChange(false);
+      onSaved();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <form onSubmit={submit}>
+          <DialogHeader>
+            <DialogTitle>Bulk update timeout</DialogTitle>
+            <DialogDescription>
+              Apply one request timeout to all {monitorCount} monitors in this workspace. This does not change intervals or alert thresholds.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-4 space-y-2">
+            <Label htmlFor="bulk-timeout">Timeout in seconds</Label>
+            <Input
+              id="bulk-timeout"
+              type="number"
+              min={1}
+              max={120}
+              step={1}
+              value={seconds}
+              onChange={(event) => setSeconds(event.target.value)}
+              autoFocus
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Recommended for public websites: 20-30s. HTTP checks also retry once after a transient timeout.
+            </p>
+          </div>
+          <DialogFooter className="mt-5">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" disabled={loading}>{loading ? "Updating..." : "Apply to all monitors"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

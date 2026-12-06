@@ -49,6 +49,8 @@ npm run lint
 | Resend delivery | Test channel + real glados incident | Pass — Resend API returned delivered; logs show `sent` to configured recipient |
 | BOO monitors | 8 URLs added at 300s interval | Pass — all 8 up. `glados.boo.vn` initially failed strict TLS (`certificate has expired`), then passed after disabling TLS verification for that HTTP monitor; incident and recovery email both delivered |
 | HTTP TLS verification off | `glados.boo.vn` with expired certificate | Pass — HTTP 200, status Up; certificate expiry is intentionally not part of this HTTP check |
+| Bulk timeout | POST `/api/monitors/bulk-timeout` with `timeoutMs: 30000` | Pass — 8 monitors updated; audit log written |
+| HTTP transient retry | Timeout/connection reset on first attempt | Implemented — one retry after 500 ms; second failure records Down |
 | Worker restart | Kill worker, restart; scheduler/consumers resume | Pass — heartbeats return, queued jobs processed, no duplicate checks |
 | Database connection failure | Not exercised against a live outage | Covered by health endpoint error path and worker catch/lease recovery; run a chaos test before production sign-off |
 | Duplicate jobs | Enqueue same dedupe key twice; claim concurrently | Pass — one row, one claim |

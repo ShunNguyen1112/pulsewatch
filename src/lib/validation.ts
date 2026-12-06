@@ -354,6 +354,10 @@ export const workspaceSettingsSchema = z.object({
   retentionDays: z.number().int().min(7).max(3650).default(90),
 });
 
+export const bulkMonitorTimeoutSchema = z.object({
+  timeoutMs: z.number().int().min(1000).max(120000),
+});
+
 export const workspaceEmailSettingsSchema = z.object({
   resendApiKey: z
     .string()

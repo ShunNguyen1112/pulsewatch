@@ -8,7 +8,7 @@ PulseWatch performs real checks from an independent background worker, stores ev
 
 ## What is implemented
 
-- **Monitoring engine**: HTTP/HTTPS, API, keyword, ping, TCP, DNS, SSL certificate, domain expiration (RDAP) and heartbeat/cron monitors. HTTP checks verify TLS by default, retry one transient timeout/connection reset, and support a per-monitor TLS-verification toggle for sites that serve valid content on an expired certificate; SSL expiry is tracked separately by SSL monitors.
+- **Monitoring engine**: HTTP/HTTPS, API, keyword, ping, TCP, DNS, SSL certificate, domain expiration (RDAP) and heartbeat/cron monitors. HTTP checks verify TLS by default, retry one transient timeout/connection reset, and support a per-monitor TLS-verification toggle for sites that serve valid content on an expired certificate. Monitors page includes **Bulk timeout** for applying one timeout to every monitor in the workspace; SSL expiry is tracked separately by SSL monitors.
 - **Durable scheduling**: PostgreSQL-backed job queue with `FOR UPDATE SKIP LOCKED`, unique dedupe keys, worker leases, crash recovery and independent worker processes. No Redis dependency.
 - **Incident lifecycle**: failure threshold → confirmation check → incident; recovery threshold → resolution. Severity, acknowledgement, assignment, root cause, downtime classification, internal notes, public updates, full timeline and CSV export.
 - **Alerting**: email via Resend or SMTP, Telegram, Slack, Teams, Discord, signed webhooks and in-app notifications. Resend credentials are encrypted per workspace. Alert delay, repeat interval, escalation levels, schedules, per-monitor routing and delivery logs.
@@ -24,6 +24,7 @@ PulseWatch performs real checks from an independent background worker, stores ev
 | --- | --- |
 | ![Monitors](screenshots/monitors.png) | ![Monitor detail](screenshots/monitor-detail.png) |
 | ![Reports](screenshots/reports.png) | ![Per-workspace Resend configuration](screenshots/settings-email.png) |
+| ![Bulk timeout](screenshots/bulk-timeout.png) | ![Alert channels](screenshots/alerts.png) |
 
 ## Quick start with Docker Compose
 

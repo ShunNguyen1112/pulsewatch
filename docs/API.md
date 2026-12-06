@@ -181,6 +181,7 @@ Dates are ISO-8601 with offset. `rrule` supports `FREQ=DAILY` and `FREQ=WEEKLY`.
 | GET, POST, DELETE | `/api/api-keys` | api_keys:manage |
 | GET | `/api/settings/workspace` | workspace:read |
 | PATCH | `/api/settings/workspace` | workspace:update |
+| POST | `/api/monitors/bulk-timeout` | monitors:update; body `{ "timeoutMs": 30000 }`; applies to every non-deleted monitor in the workspace |
 | GET | `/api/settings/email` | workspace:update; returns `configured`, `keyLast4`, `fromEmail`; never the key |
 | PATCH | `/api/settings/email` | workspace:update; set `resendApiKey`, `resendFromEmail`, or `clearApiKey: true` |
 | PATCH, POST | `/api/settings/profile` | Session (profile/password) |

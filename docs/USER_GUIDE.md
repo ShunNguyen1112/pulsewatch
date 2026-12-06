@@ -40,6 +40,7 @@ Recommended defaults:
 
 - Interval 60s for production endpoints, 5–60 minutes for certificates and domains.
 - Timeout 20–30s is recommended for public websites; HTTP checks retry once on a timeout/connection reset before reporting Down. Use 10s only for very stable internal endpoints.
+- Use **Monitors → Bulk timeout** to apply one timeout to every monitor in the workspace without editing each monitor.
 - Failure threshold 2–3; recovery threshold 2.
 - Slow threshold optional (e.g. 1,500 ms). Slow but successful checks become **Degraded**.
 - Tags like `production`, `payments`; groups for alert/SLA scoping.
