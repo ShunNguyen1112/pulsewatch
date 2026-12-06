@@ -48,6 +48,12 @@ PulseWatch retries DNS resolution three times before classifying a failure. A tr
 
 To reduce alert noise further, raise the failure threshold (for example 2-3), and keep the check interval aligned with UptimeRobot if you want the same sensitivity. Raising the interval makes short DNS blips less likely to be sampled, but also makes real outages slower to detect.
 
+## Timeout incidents differ from UptimeRobot
+
+PulseWatch checks every 5 minutes by default for the BOO set; UptimeRobot may be set to 30 minutes. A 5-minute timeout window can therefore be invisible to UptimeRobot.
+
+HTTP checks retry once after 500 ms on a timeout/connection reset. Only a second failure is recorded as Down. The default timeout for new monitors is 20 seconds; the BOO bootstrap script uses 30 seconds. If a timeout incident is caused by the worker's network path, increasing the timeout and using a worker in another network/location will reduce false positives.
+
 ## Email alerts fail
 
 ### Resend

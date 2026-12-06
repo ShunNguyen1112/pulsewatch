@@ -78,7 +78,7 @@ async function main() {
           name: service.name,
           groupId: group.id,
           intervalSeconds: INTERVAL_SECONDS,
-          timeoutMs: 15000,
+          timeoutMs: 30000,
           expectedStatusCodes: [200],
           failureThreshold: 2,
           recoveryThreshold: 2,
@@ -101,7 +101,7 @@ async function main() {
           target: service.target,
           method: "GET",
           intervalSeconds: INTERVAL_SECONDS,
-          timeoutMs: 15000,
+          timeoutMs: 30000,
           expectedStatusCodes: [200],
           failureThreshold: 2,
           recoveryThreshold: 2,
@@ -158,8 +158,7 @@ async function main() {
         .set({ config: encryptJson(emailConfig), isActive: true, updatedAt: new Date() })
         .where(eq(alertChannels.id, emailChannel.id));
     }
-  } else {
-    emailChannel = undefined;
+  } else if (!emailChannel) {
     console.log("• Resend channel skipped: configure the workspace key in Settings → Email delivery and set ALERT_EMAIL_TO to bootstrap it.");
   }
 

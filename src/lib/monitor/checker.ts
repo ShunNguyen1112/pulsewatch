@@ -153,22 +153,54 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: s
   }
 }
 
+function isRetryableHttpError(error: unknown): boolean {
+  const err = error as NodeJS.ErrnoException & { cause?: NodeJS.ErrnoException; name?: string };
+  const code = String(err?.code ?? err?.cause?.code ?? "");
+  if (error instanceof SsrfError || error instanceof DnsResolutionError) {
+    // NXDOMAIN is a real target failure. EAI_AGAIN/ESERVFAIL is transient.
+    return /EAI_AGAIN|EAI_FAIL|ESERVFAIL|ETIMEDOUT|ETIMEOUT/.test(code);
+  }
+  if (/TLS|SSL|CERT|UNABLE_TO_VERIFY|SELF_SIGNED|DEPTH_ZERO/.test(code)) return false;
+  return (
+    err?.name === "AbortError" ||
+    err?.name === "TimeoutError" ||
+    /TIMEOUT|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|EPIPE|UND_ERR_SOCKET|UND_ERR_CLOSED|UND_ERR_CONNECT_TIMEOUT/.test(
+      code,
+    )
+  );
+}
+
 async function checkHttp(monitor: Monitor, allowPrivate: boolean, maintenance: ActiveMaintenance | null): Promise<CheckOutcome> {
   const headers = applyAuthHeaders(monitor, requestHeaders(monitor));
   const hasBody = !["GET", "HEAD"].includes(monitor.method) && Boolean(monitor.requestBody);
   if (hasBody && !Object.keys(headers).some((h) => h.toLowerCase() === "content-type")) {
     headers["content-type"] = "application/json";
   }
-  const response = await safeHttpRequest({
-    url: monitor.target,
-    method: monitor.method,
-    headers,
-    body: hasBody ? monitor.requestBody ?? undefined : undefined,
-    timeoutMs: monitor.timeoutMs,
-    allowPrivate,
-    verifyTls: monitor.config?.verifyTls !== false,
-    maxBytes: monitor.type === "keyword" ? 2 * 1024 * 1024 : 512 * 1024,
-  });
+  let response: Awaited<ReturnType<typeof safeHttpRequest>> | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      response = await safeHttpRequest({
+        url: monitor.target,
+        method: monitor.method,
+        headers,
+        body: hasBody ? monitor.requestBody ?? undefined : undefined,
+        timeoutMs: monitor.timeoutMs,
+        allowPrivate,
+        verifyTls: monitor.config?.verifyTls !== false,
+        maxBytes: monitor.type === "keyword" ? 2 * 1024 * 1024 : 512 * 1024,
+      });
+      break;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0 && isRetryableHttpError(error)) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        continue;
+      }
+      throw error;
+    }
+  }
+  if (!response) throw lastError;
   const metadata = {
     ...baseMetadata(monitor, maintenance),
     finalUrl: response.finalUrl,

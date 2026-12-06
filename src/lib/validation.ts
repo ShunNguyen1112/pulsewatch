@@ -18,7 +18,7 @@ export const monitorInputSchema = z
       .number()
       .int()
       .refine((v) => (MONITOR_INTERVALS as readonly number[]).includes(v), "Unsupported interval"),
-    timeoutMs: z.number().int().min(1000).max(120000).default(10000),
+    timeoutMs: z.number().int().min(1000).max(120000).default(20000),
     expectedStatusCodes: z.array(z.number().int().min(100).max(599)).min(1).max(20).default([200]),
     headers: headerSchema.optional(),
     requestBody: z.string().max(100_000).optional().nullable(),

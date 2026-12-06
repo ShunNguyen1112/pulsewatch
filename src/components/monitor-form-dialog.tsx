@@ -122,7 +122,7 @@ const DEFAULT_STATE: FormState = {
   tags: "",
   description: "",
   intervalSeconds: "60",
-  timeoutMs: "10000",
+  timeoutMs: "20000",
   method: "GET",
   expectedStatusCodes: "200",
   headersText: "",
