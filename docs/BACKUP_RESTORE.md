@@ -107,6 +107,46 @@ At least quarterly:
 5. Sign in, inspect monitors/incidents, and verify an encrypted alert channel still decrypts.
 6. Destroy the disposable environment.
 
+## Reset monitoring history / KPI
+
+Use this when old false incidents or test data are polluting uptime/SLA results. It keeps users, workspaces, monitors, alert channels, status pages and settings, but removes checks, incidents, status history, uptime aggregates, notifications and queued jobs. Monitors are reset to `unknown` and start a fresh history on the next check.
+
+Always back up first and stop the worker to prevent concurrent writes:
+
+```bash
+docker compose stop worker
+docker compose exec -T web npm run backup
+```
+
+Preview (safe):
+
+```bash
+docker compose run --rm worker npm run db:reset-history -- --dry-run
+```
+
+Reset all workspaces:
+
+```bash
+docker compose run --rm -e CONFIRM_RESET=RESET_HISTORY worker npm run db:reset-history
+```
+
+Or only one workspace:
+
+```bash
+docker compose run --rm -e CONFIRM_RESET=RESET_HISTORY \
+  -e RESET_WORKSPACE_SLUG=pulsewatch-operations \
+  worker npm run db:reset-history
+```
+
+Start the worker again:
+
+```bash
+docker compose up -d worker
+curl -fsS http://localhost:3000/api/health
+```
+
+The reset writes a `history.reset` audit entry with the number of deleted rows. It cannot be undone without the backup.
+
 ## Retention and RPO/RTO
 
 - Default backup retention: 14 files.

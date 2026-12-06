@@ -18,6 +18,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:add-boo": "tsx scripts/add-boo-monitors.ts",
+    "db:reset-history": "tsx scripts/reset-history.ts",
     "alert:resend": "tsx scripts/resend-incident-alert.ts",
     "db:studio": "drizzle-kit studio",
     "dev:all": "concurrently -k -n db,web,worker -c blue,green,magenta \"npm run db:start\" \"npm run dev\" \"npm run worker:dev\"",
